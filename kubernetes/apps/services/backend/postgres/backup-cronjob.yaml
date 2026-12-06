@@ -60,20 +60,30 @@ spec:
                 - /bin/sh
                 - -c
                 - |
+                  set -eu -o pipefail
                   echo "⏳ Starting Main PostgreSQL backup..."
-                  
+
                   apk add --no-cache aws-cli > /dev/null
-                  
-                  DATE=$(date +"%Y-%m-%d_%H-%M-%S")
-                  FILENAME="main-db-backup-${DATE}.sql.gz"
-                  
-                  S3_PATH="s3://${S3_BUCKET}/main-postgres/${FILENAME}"
-                  
-                  pg_dump "${DATABASE_URL}" -Z 9 | aws s3 cp - "${S3_PATH}" --endpoint-url="${S3_ENDPOINT}"
-                  
-                  if [ $? -eq 0 ]; then
-                    echo "✅ Backup successful: ${S3_PATH}"
-                  else
-                    echo "❌ Backup failed"
-                    exit 1
-                  fi
+
+                  # Retention tiers. Every dump lands in daily/; on Sundays, the
+                  # 1st of the month and Jan 1st it is also copied (server-side,
+                  # nothing re-uploaded) into weekly/, monthly/ and yearly/. An
+                  # R2 lifecycle rule per prefix expires each tier on its own,
+                  # so the bucket stops growing without a prune script here.
+                  # pipefail: a failed pg_dump must fail the job, not upload a
+                  # truncated dump that would then be promoted to monthly/.
+                  NOW=$(date +"%Y-%m-%d_%H-%M-%S %u %d %m%d")
+                  set -- $NOW
+                  FILENAME="main-db-backup-$1.sql.gz"
+                  BASE="s3://${S3_BUCKET}/main-postgres"
+
+                  pg_dump "${DATABASE_URL}" -Z 9 | aws s3 cp - "${BASE}/daily/${FILENAME}" --endpoint-url="${S3_ENDPOINT}"
+                  echo "✅ Backup successful: ${BASE}/daily/${FILENAME}"
+
+                  promote() {
+                    aws s3 cp "${BASE}/daily/${FILENAME}" "${BASE}/$1/${FILENAME}" --endpoint-url="${S3_ENDPOINT}" > /dev/null
+                    echo "   promoted to $1/"
+                  }
+                  if [ "$2" = 7 ]; then promote weekly; fi
+                  if [ "$3" = 01 ]; then promote monthly; fi
+                  if [ "$4" = 0101 ]; then promote yearly; fi
