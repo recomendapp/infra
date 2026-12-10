@@ -14,7 +14,7 @@ spec:
         - name: github-credentials
       containers:
         - name: migrator
-          image: ghcr.io/recomendapp/db:b152-f828c95
+          image: ghcr.io/recomendapp/db:b161-16ecbec
           imagePullPolicy: Always
           env:
             - name: PG_USER
