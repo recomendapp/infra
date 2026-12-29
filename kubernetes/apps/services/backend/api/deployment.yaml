@@ -22,7 +22,7 @@ spec:
         - name: github-credentials
       containers:
         - name: api
-          image: ghcr.io/recomendapp/api:b179-7777c80
+          image: ghcr.io/recomendapp/api:b180-7b68939
           imagePullPolicy: Always
           ports:
             - containerPort: 9000

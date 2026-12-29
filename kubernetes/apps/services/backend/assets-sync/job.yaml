@@ -13,7 +13,7 @@ spec:
         - name: github-credentials
       containers:
         - name: assets-sync
-          image: ghcr.io/recomendapp/assets:b179-7777c80
+          image: ghcr.io/recomendapp/assets:b180-7b68939
           imagePullPolicy: Always
           envFrom:
             - secretRef:
