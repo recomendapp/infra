@@ -18,7 +18,7 @@ spec:
         - name: github-credentials
       containers:
         - name: web-app
-          image: ghcr.io/recomendapp/web:b180-7b68939
+          image: ghcr.io/recomendapp/web:b181-192141a
           imagePullPolicy: Always
           ports:
             - containerPort: 3000
